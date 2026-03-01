@@ -1,0 +1,21 @@
+# Graph Zero — Dependencies
+# Pinned for reproducibility in Docker builds
+
+# Core
+structlog>=24.1.0
+msgpack>=1.0.7
+falkordb>=1.0.0
+pydantic>=2.0.0
+
+# Temporal graph (Graphiti on FalkorDB)
+graphiti-core[falkordb]>=0.28.0
+
+# Mesh transport (optional — gracefully degrades without)
+rns>=0.7.0
+lxmf>=0.4.0
+
+# Cryptographic witness signing
+PyNaCl>=1.5.0
+
+# Testing
+pytest>=8.0.0

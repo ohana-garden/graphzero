@@ -1,0 +1,17 @@
+# Graph Zero — Railway Deployment Configuration
+#
+# Each node is a separate Railway service.
+# FalkorDB runs as a Redis-compatible service.
+#
+# Deploy: railway up
+# Scale: Each service is an independent container.
+
+[build]
+builder = "dockerfile"
+dockerfilePath = "docker/Dockerfile"
+
+[deploy]
+startCommand = "python main.py"
+healthcheckPath = ""
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 10

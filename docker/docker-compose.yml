@@ -1,0 +1,146 @@
+# Graph Zero — Railway Cloud Simulation
+# 4 Ahupua'a nodes + FalkorDB, connected via TCP mesh
+#
+# Topology:
+#   garden <---> harbor <---> boat
+#                  ^
+#                  |
+#                tacoma (truck)
+#
+# Garden runs a TCP server; all others connect as TCP clients.
+# FalkorDB serves both the spatial graph AND Graphiti temporal graph.
+
+services:
+  # ---------------------------------------------------------------
+  # FalkorDB — shared graph database (single instance for V1 sim)
+  # ---------------------------------------------------------------
+  falkordb:
+    image: falkordb/falkordb:latest
+    ports:
+      - "6379:6379"
+    volumes:
+      - falkor_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ---------------------------------------------------------------
+  # Node: Garden (Mauka — upland farm, TCP SERVER)
+  # ---------------------------------------------------------------
+  garden:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    environment:
+      GZ_NODE_ID: "garden-001"
+      GZ_NODE_NAME: "Waipio Garden"
+      GZ_NODE_ROLE: "garden"
+      GZ_LAT: "20.12"
+      GZ_LON: "-155.59"
+      GZ_FALKOR_HOST: "falkordb"
+      GZ_FALKOR_PORT: "6379"
+      GZ_GRAPHITI_GROUP: "ahupuaa"
+      GZ_MESH_MODE: "tcp_server"
+      GZ_MESH_TCP_HOST: "0.0.0.0"
+      GZ_MESH_TCP_PORT: "4242"
+      GZ_MONITOR_PORT: "8080"
+      GZ_RNS_CONFIG_DIR: "/app/data/rns"
+      GZ_ANNOUNCE_INTERVAL: "60"
+    ports:
+      - "4242:4242"
+      - "8080:8080"
+    depends_on:
+      falkordb:
+        condition: service_healthy
+
+  # ---------------------------------------------------------------
+  # Node: Harbor (Makai — coastal hub, TCP CLIENT → Garden)
+  # ---------------------------------------------------------------
+  harbor:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    environment:
+      GZ_NODE_ID: "harbor-001"
+      GZ_NODE_NAME: "Kawaihae Harbor"
+      GZ_NODE_ROLE: "harbor"
+      GZ_LAT: "20.04"
+      GZ_LON: "-155.83"
+      GZ_FALKOR_HOST: "falkordb"
+      GZ_FALKOR_PORT: "6379"
+      GZ_GRAPHITI_GROUP: "ahupuaa"
+      GZ_MESH_MODE: "tcp_client"
+      GZ_MESH_TCP_HOST: "garden"
+      GZ_MESH_TCP_PORT: "4242"
+      GZ_MONITOR_PORT: "8081"
+      GZ_RNS_CONFIG_DIR: "/app/data/rns"
+    ports:
+      - "8081:8081"
+    depends_on:
+      falkordb:
+        condition: service_healthy
+      garden:
+        condition: service_started
+
+  # ---------------------------------------------------------------
+  # Node: Boat (Mobile — ocean, TCP CLIENT → Garden)
+  # ---------------------------------------------------------------
+  boat:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    environment:
+      GZ_NODE_ID: "boat-001"
+      GZ_NODE_NAME: "Hokulea Fisher"
+      GZ_NODE_ROLE: "boat"
+      GZ_LAT: "20.00"
+      GZ_LON: "-155.90"
+      GZ_FALKOR_HOST: "falkordb"
+      GZ_FALKOR_PORT: "6379"
+      GZ_GRAPHITI_GROUP: "ahupuaa"
+      GZ_MESH_MODE: "tcp_client"
+      GZ_MESH_TCP_HOST: "garden"
+      GZ_MESH_TCP_PORT: "4242"
+      GZ_MONITOR_PORT: "8082"
+      GZ_RNS_CONFIG_DIR: "/app/data/rns"
+    ports:
+      - "8082:8082"
+    depends_on:
+      falkordb:
+        condition: service_healthy
+      garden:
+        condition: service_started
+
+  # ---------------------------------------------------------------
+  # Node: Tacoma (Truck — mobile land transport, TCP CLIENT → Garden)
+  # ---------------------------------------------------------------
+  tacoma:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    environment:
+      GZ_NODE_ID: "tacoma-001"
+      GZ_NODE_NAME: "Tacoma Supply Truck"
+      GZ_NODE_ROLE: "truck"
+      GZ_LAT: "20.08"
+      GZ_LON: "-155.70"
+      GZ_FALKOR_HOST: "falkordb"
+      GZ_FALKOR_PORT: "6379"
+      GZ_GRAPHITI_GROUP: "ahupuaa"
+      GZ_MESH_MODE: "tcp_client"
+      GZ_MESH_TCP_HOST: "garden"
+      GZ_MESH_TCP_PORT: "4242"
+      GZ_MONITOR_PORT: "8083"
+      GZ_RNS_CONFIG_DIR: "/app/data/rns"
+    ports:
+      - "8083:8083"
+    depends_on:
+      falkordb:
+        condition: service_healthy
+      garden:
+        condition: service_started
+
+volumes:
+  falkor_data:
